@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import delete, insert, select
 from .db import database, sessions, users
-from .schemas import Login, Register
+from .schemas import Login, Register, UserView, Token
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 hasher = PasswordHasher()
@@ -39,14 +39,14 @@ def identity(credentials: HTTPAuthorizationCredentials = Depends(bearer), db=Dep
 def current(auth=Depends(identity)):
     return auth[0]
 
-@router.post("/register", status_code=201)
+@router.post("/register", status_code=201, response_model=UserView)
 def register(data: Register, db=Depends(database)):
     user = db.execute(insert(users).values(name=data.name, email=str(data.email).lower(),
                       password_hash=hasher.hash(data.password)).returning(users.c.id, users.c.name, users.c.email)).mappings().one()
     db.commit()
     return dict(user)
 
-@router.post("/login")
+@router.post("/login", response_model=Token)
 def login(data: Login, db=Depends(database)):
     user = db.execute(select(users).where(users.c.email == str(data.email).lower())).mappings().first()
     try:
@@ -64,7 +64,7 @@ def login(data: Login, db=Depends(database)):
     db.commit()
     return {"access_token": token, "token_type": "bearer"}
 
-@router.get("/me")
+@router.get("/me", response_model=UserView)
 def me(user=Depends(current)):
     return user
 

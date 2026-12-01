@@ -41,3 +41,61 @@ class TaskPatch(Input):
     priority: Priority | None = None
     status: Status | None = None
     due_date: date | None = None
+
+from datetime import datetime
+
+class UserView(BaseModel):
+    id: int
+    name: str
+    email: EmailStr
+
+class Token(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"]
+
+class ProjectView(Project):
+    id: int
+    owner_id: int
+    created_at: datetime
+    updated_at: datetime
+
+class ProjectCard(ProjectView):
+    owner: str
+    task_count: int
+    member_count: int
+
+class ProjectDetail(ProjectView):
+    can_manage: bool
+
+class TaskView(Task):
+    id: int
+    project_id: int
+    creator_id: int
+    created_at: datetime
+    updated_at: datetime
+
+class TaskCard(TaskView):
+    assignee: str | None
+
+class TaskDetail(TaskView):
+    creator: str
+    can_edit: bool
+    can_delete: bool
+
+class TaskPage(BaseModel):
+    items: list[TaskCard]
+    page: int
+    limit: int
+    total: int
+    pages: int
+
+class Membership(BaseModel):
+    project_id: int
+    user_id: int
+
+class Dashboard(BaseModel):
+    total_projects: int
+    active_projects: int
+    total_tasks: int
+    completed_tasks: int
+    pending_tasks: int

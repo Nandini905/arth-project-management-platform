@@ -1,31 +1,31 @@
-from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import delete, func, insert, or_, select, update
 from .auth import current
 from .db import database, members, projects, tasks, users
 from .policy import allowed, authorize
+from .schemas import Dashboard, Membership, ProjectCard, ProjectDetail, ProjectView, TaskDetail, TaskPage, TaskView, UserView
 from .schemas import Member, Priority, Project, Status, Task, TaskPatch
 from .workspace import project_cards, project_scope, task_scope, validate_task, visible_ids
 
 router = APIRouter(prefix="/api", tags=["Workspace"])
 
-@router.get("/projects")
+@router.get("/projects", response_model=list[ProjectCard])
 def list_projects(db=Depends(database), user=Depends(current)):
     return project_cards(db, user["id"])
 
-@router.post("/projects", status_code=201)
+@router.post("/projects", status_code=201, response_model=ProjectView)
 def create_project(data: Project, db=Depends(database), user=Depends(current)):
     project = db.execute(insert(projects).values(**data.model_dump(), owner_id=user["id"]).returning(projects)).mappings().one()
     db.execute(insert(members).values(project_id=project["id"], user_id=user["id"]))
     db.commit()
     return project
 
-@router.get("/projects/{pid}")
+@router.get("/projects/{pid}", response_model=ProjectDetail)
 def detail(pid: int, db=Depends(database), user=Depends(current)):
     project = project_scope(db, user["id"], pid)
     return dict(project, can_manage=allowed(user["id"], "project.update", project, True))
 
-@router.put("/projects/{pid}")
+@router.put("/projects/{pid}", response_model=ProjectView)
 def edit_project(pid: int, data: Project, db=Depends(database), user=Depends(current)):
     project_scope(db, user["id"], pid, "project.update", lock=True)
     project = db.execute(update(projects).where(projects.c.id == pid).values(
@@ -39,13 +39,13 @@ def delete_project(pid: int, db=Depends(database), user=Depends(current)):
     db.execute(delete(projects).where(projects.c.id == pid))
     db.commit()
 
-@router.get("/projects/{pid}/members")
+@router.get("/projects/{pid}/members", response_model=list[UserView])
 def roster(pid: int, db=Depends(database), user=Depends(current)):
     project_scope(db, user["id"], pid)
     return db.execute(select(users.c.id, users.c.name, users.c.email).join(members)
                       .where(members.c.project_id == pid).order_by(users.c.name, users.c.id)).mappings().all()
 
-@router.post("/projects/{pid}/members", status_code=201)
+@router.post("/projects/{pid}/members", status_code=201, response_model=Membership)
 def add_member(pid: int, data: Member, db=Depends(database), user=Depends(current)):
     project_scope(db, user["id"], pid, "membership.manage", lock=True)
     uid = db.scalar(select(users.c.id).where(users.c.email == str(data.email).lower()))
@@ -67,7 +67,7 @@ def remove_member(pid: int, uid: int, db=Depends(database), user=Depends(current
         raise HTTPException(404, "Member not found.")
     db.commit()
 
-@router.post("/projects/{pid}/tasks", status_code=201)
+@router.post("/projects/{pid}/tasks", status_code=201, response_model=TaskView)
 def create_task(pid: int, data: Task, db=Depends(database), user=Depends(current)):
     project = project_scope(db, user["id"], pid, "task.create", lock=True)
     values = data.model_dump()
@@ -76,7 +76,7 @@ def create_task(pid: int, data: Task, db=Depends(database), user=Depends(current
     db.commit()
     return task
 
-@router.get("/tasks")
+@router.get("/tasks", response_model=TaskPage)
 def list_tasks(search: str = Query("", max_length=180), status: Status | None = None,
                priority: Priority | None = None, project_id: int | None = None, mine: bool = False,
                page: int = Query(1, ge=1), limit: int = Query(10, ge=1, le=100),
@@ -100,7 +100,7 @@ def list_tasks(search: str = Query("", max_length=180), status: Status | None = 
     return {"items": db.execute(query).mappings().all(), "page": page, "limit": limit,
             "total": total, "pages": (total + limit - 1) // limit}
 
-@router.get("/tasks/{tid}")
+@router.get("/tasks/{tid}", response_model=TaskDetail)
 def task_detail(tid: int, db=Depends(database), user=Depends(current)):
     project, task = task_scope(db, user["id"], tid)
     creator = db.scalar(select(users.c.name).where(users.c.id == task["creator_id"]))
@@ -118,11 +118,11 @@ def save_task(tid, changes, db, uid):
     db.commit()
     return result
 
-@router.put("/tasks/{tid}")
+@router.put("/tasks/{tid}", response_model=TaskView)
 def replace_task(tid: int, data: Task, db=Depends(database), user=Depends(current)):
     return save_task(tid, data.model_dump(), db, user["id"])
 
-@router.patch("/tasks/{tid}")
+@router.patch("/tasks/{tid}", response_model=TaskView)
 def patch_task(tid: int, data: TaskPatch, db=Depends(database), user=Depends(current)):
     return save_task(tid, data.model_dump(exclude_unset=True), db, user["id"])
 
@@ -133,7 +133,7 @@ def delete_task(tid: int, db=Depends(database), user=Depends(current)):
     db.execute(delete(tasks).where(tasks.c.id == tid))
     db.commit()
 
-@router.get("/dashboard/stats")
+@router.get("/dashboard/stats", response_model=Dashboard)
 def statistics(db=Depends(database), user=Depends(current)):
     scope = visible_ids(user["id"])
     total_projects = db.scalar(select(func.count()).select_from(members).where(members.c.user_id == user["id"]))
