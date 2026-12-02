@@ -36,6 +36,14 @@
       "value": ""
     },
     {
+      "key": "refresh_token",
+      "value": ""
+    },
+    {
+      "key": "attachment_id",
+      "value": ""
+    },
+    {
       "key": "project_id",
       "value": ""
     },
@@ -104,7 +112,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "if (pm.response.code < 300) pm.collectionVariables.set('token', pm.response.json().data.access_token);"
+              "if (pm.response.code < 300) { pm.collectionVariables.set('token', pm.response.json().data.access_token); pm.collectionVariables.set('refresh_token', pm.response.json().data.refresh_token); }"
             ]
           }
         }
@@ -117,6 +125,17 @@
         "url": "{{base_url}}/auth/me",
         "header": []
       }
+    },
+    {
+      "name": "Rotate refresh token",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/auth/refresh",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "auth": {"type": "noauth"},
+        "body": {"mode": "raw", "raw": "{\"refresh_token\":\"{{refresh_token}}\"}", "options": {"raw": {"language": "json"}}}
+      },
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["if (pm.response.code < 300) { pm.collectionVariables.set('token', pm.response.json().data.access_token); pm.collectionVariables.set('refresh_token', pm.response.json().data.refresh_token); }"]}}]
     },
     {
       "name": "Create project",
@@ -338,6 +357,31 @@
         "url": "{{base_url}}/dashboard/stats",
         "header": []
       }
+    },
+    {
+      "name": "Project activity",
+      "request": {"method": "GET", "url": "{{base_url}}/projects/{{project_id}}/activity"}
+    },
+    {
+      "name": "My audit history",
+      "request": {"method": "GET", "url": "{{base_url}}/audit/me"}
+    },
+    {
+      "name": "List attachments",
+      "request": {"method": "GET", "url": "{{base_url}}/tasks/{{task_id}}/attachments"}
+    },
+    {
+      "name": "Upload attachment",
+      "request": {"method": "POST", "url": "{{base_url}}/tasks/{{task_id}}/attachments", "body": {"mode": "formdata", "formdata": [{"key": "file", "type": "file", "src": []}]}},
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["if (pm.response.code < 300) pm.collectionVariables.set('attachment_id', pm.response.json().data.id);"]}}]
+    },
+    {
+      "name": "Download attachment",
+      "request": {"method": "GET", "url": "{{base_url}}/tasks/{{task_id}}/attachments/{{attachment_id}}/download"}
+    },
+    {
+      "name": "Delete attachment",
+      "request": {"method": "DELETE", "url": "{{base_url}}/tasks/{{task_id}}/attachments/{{attachment_id}}"}
     },
     {
       "name": "Delete task",

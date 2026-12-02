@@ -40,16 +40,50 @@ services:
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
       CORS_ALLOWED_ORIGINS: '${CORS_ALLOWED_ORIGINS:-[]}'
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-14}
+      REDIS_URL: redis://redis:6379/0
     volumes:
       - workspace_secrets:/run/workspace-secrets:ro
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=2)"]
       interval: 5s
       timeout: 3s
       retries: 20
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:${MAIL_PORT:-8025}:8025"
+  worker:
+    build: ./backend
+    command: ["sh", "start.sh", "worker"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-}
+      SECRET_KEY: ${SECRET_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SENDER: ${SMTP_SENDER:-orbit@localhost}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+    volumes:
+      - workspace_secrets:/run/workspace-secrets:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
   frontend:
     build:
       context: ./frontend
