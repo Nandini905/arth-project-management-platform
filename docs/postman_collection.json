@@ -1,0 +1,386 @@
+{
+  "info": {
+    "name": "Orbit Project Management API",
+    "description": "Register both accounts before adding a member. Use the owner or task creator token for the applicable operations. A task must be Todo before deletion.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080/api"
+    },
+    {
+      "key": "email",
+      "value": "reviewer@example.com"
+    },
+    {
+      "key": "password",
+      "value": "ReviewPassword123"
+    },
+    {
+      "key": "member_email",
+      "value": "teammate@example.com"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "project_id",
+      "value": ""
+    },
+    {
+      "key": "member_id",
+      "value": ""
+    },
+    {
+      "key": "task_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Register",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Reviewer\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code < 300) pm.collectionVariables.set('token', pm.response.json().data.access_token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Current user",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/auth/me",
+        "header": []
+      }
+    },
+    {
+      "name": "Create project",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/projects",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Website launch\",\n  \"description\": \"Prepare launch assets\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code < 300) pm.collectionVariables.set('project_id', pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List projects",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/projects",
+        "header": []
+      }
+    },
+    {
+      "name": "Project details",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/projects/{{project_id}}",
+        "header": []
+      }
+    },
+    {
+      "name": "Update project",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/projects/{{project_id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Website launch\",\n  \"description\": \"Updated launch plan\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "List members",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/projects/{{project_id}}/members",
+        "header": []
+      }
+    },
+    {
+      "name": "Add member",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/projects/{{project_id}}/members",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{member_email}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code < 300) pm.collectionVariables.set('member_id', pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create task",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/projects/{{project_id}}/tasks",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Review copy\",\n  \"description\": \"Review final copy\",\n  \"priority\": \"High\",\n  \"due_date\": \"2027-03-01\",\n  \"assignee_id\": {{member_id}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code < 300) pm.collectionVariables.set('task_id', pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Project tasks",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/projects/{{project_id}}/tasks",
+        "header": []
+      }
+    },
+    {
+      "name": "Search tasks",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/tasks?search=review&priority=High&page=1&limit=10",
+        "header": []
+      }
+    },
+    {
+      "name": "Task details",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/tasks/{{task_id}}",
+        "header": []
+      }
+    },
+    {
+      "name": "Replace task",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/tasks/{{task_id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Review copy\",\n  \"description\": \"Review final copy\",\n  \"priority\": \"High\",\n  \"status\": \"Todo\",\n  \"due_date\": \"2027-03-01\",\n  \"assignee_id\": {{member_id}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Patch task",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/tasks/{{task_id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Completed\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Dashboard",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/dashboard/stats",
+        "header": []
+      }
+    },
+    {
+      "name": "Delete task",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/tasks/{{task_id}}",
+        "header": []
+      }
+    },
+    {
+      "name": "Remove member",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/projects/{{project_id}}/members/{{member_id}}",
+        "header": []
+      }
+    },
+    {
+      "name": "Delete project",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/projects/{{project_id}}",
+        "header": []
+      }
+    },
+    {
+      "name": "Logout",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/auth/logout",
+        "header": []
+      }
+    },
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/health",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    }
+  ]
+}

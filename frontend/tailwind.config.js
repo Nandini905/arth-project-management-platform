@@ -1,1 +1,6 @@
-export default { content: ['./index.html', './src/**/*.{js,jsx}'], theme: { extend: {} }, plugins: [] };
+export default {
+  content: ['./index.html', './src/**/*.{js,jsx}'],
+  safelist: ['badge-todo', 'badge-in-progress', 'badge-completed', 'badge-low', 'badge-medium', 'badge-high'],
+  theme: { extend: {} },
+  plugins: [],
+};
