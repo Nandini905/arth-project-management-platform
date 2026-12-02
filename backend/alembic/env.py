@@ -3,7 +3,7 @@ from alembic import context
 from app.core.config import get_settings
 from app.database.base import Base
 from app.database.connection import get_engine
-import app.models  # Register all mappings before comparing metadata.
+import app.models  # noqa: F401 - Register all mappings before comparing metadata.
 
 
 if context.is_offline_mode():

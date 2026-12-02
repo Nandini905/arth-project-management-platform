@@ -204,4 +204,6 @@ For an optional browser acceptance check, build the frontend first, install Play
 
 GitHub Actions installs dependencies, executes Pytest, builds the frontend and all Compose images, and runs a PostgreSQL smoke sequence through the published Nginx port. The smoke script creates disposable demonstration records.
 
+Automated linting runs Ruff (`pip install ruff==0.14.7`, then `ruff check app alembic` from backend) and ESLint (`npm ci && npm run lint` from frontend). The CI persistence test creates disposable records, restarts only its test database and backend containers, then verifies session, project, task, attachment and audit history persistence.
+
 See [Review Prep](docs/review-prep.md) for the five principal engineering decisions.

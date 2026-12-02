@@ -4,7 +4,6 @@ import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
-import pytest
 from playwright.sync_api import expect, sync_playwright
 
 DIST = Path(__file__).resolve().parents[3] / "frontend" / "dist"
