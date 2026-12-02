@@ -21,7 +21,7 @@ def create(pid: int, data: TaskInput, db=Depends(get_db), user=Depends(get_curre
     task = Task(**data.model_dump(), project_id=pid, created_by=user.id)
     if task.status == Status.COMPLETED:
         authorize(user, "task:complete", task, context)
-    return success(TaskView.model_validate(service.save(db, task)), "Task created.")
+    return success(TaskView.model_validate(service.save(db, task, user, "task.created")), "Task created.")
 
 
 @router.get("/tasks")
@@ -30,7 +30,7 @@ def list_all(search: str = Query("", max_length=180), status: Status | None = No
              db=Depends(get_db), user=Depends(get_current_user)):
     if project_id is not None:
         authorize(user, "project:view", find_project(db, project_id), policy_context(db, user))
-    return success(service.list_tasks(db, visible_projects(user), search, status, priority, project_id, page, limit))
+    return success(service.list_tasks(db, visible_projects(user), search, status, priority, project_id, page, limit, user, policy_context(db, user)))
 
 
 @router.get("/projects/{pid}/tasks")
@@ -46,20 +46,21 @@ def detail(tid: int, db=Depends(get_db), user=Depends(get_current_user)):
     context = policy_context(db, user)
     authorize(user, "task:view", task, context)
     return success(dict(TaskView.model_validate(task).model_dump(), creator=db.get(User, task.created_by).name,
-                        permissions=capabilities(user, task, ["task:update", "task:delete"], context)))
+                        permissions=capabilities(user, task, ["task:update", "task:delete", "attachment:manage"], context)))
 
 
 def edit(tid, changes, db, user):
     project, task = service.find_task(db, tid, lock=True)
     context = policy_context(db, user)
     authorize(user, "task:update", task, context)
+    previous_assignee, previous_status = task.assignee_id, task.status
     if any(changes.get(field, "") is None for field in ("title", "description", "status", "priority")):
         raise HTTPException(422, "Required fields cannot be null.")
     for field, value in changes.items():
         setattr(task, field, value)
-    if changes.get("status") == Status.COMPLETED:
+    if task.status == Status.COMPLETED:
         authorize(user, "task:complete", task, context)
-    return success(TaskView.model_validate(service.save(db, task)), "Task updated.")
+    return success(TaskView.model_validate(service.save(db, task, user, "task.updated", previous_assignee, previous_status)), "Task updated.")
 
 
 @router.put("/tasks/{tid}")
@@ -76,4 +77,4 @@ def patch(tid: int, data: TaskPatch, db=Depends(get_db), user=Depends(get_curren
 def delete(tid: int, db=Depends(get_db), user=Depends(get_current_user)):
     project, task = service.find_task(db, tid, lock=True)
     authorize(user, "task:delete", task, policy_context(db, user))
-    service.delete(db, task)
+    service.delete(db, task, user)

@@ -22,7 +22,7 @@ def members(pid: int, db=Depends(get_db), user=Depends(get_current_user)):
 def add(pid: int, data: MemberInput, db=Depends(get_db), user=Depends(get_current_user)):
     project = service.find_project(db, pid, lock=True)
     authorize(user, "project:manage_members", project, policy_context(db, user))
-    return success(UserView.model_validate(service.add_member(db, project, data)), "Member added.")
+    return success(UserView.model_validate(service.add_member(db, project, data, user)), "Member added.")
 
 
 @router.delete("/{uid}", status_code=204)
@@ -31,4 +31,4 @@ def remove(pid: int, uid: int, db=Depends(get_db), user=Depends(get_current_user
     context = policy_context(db, user)
     authorize(user, "project:manage_members", project, context)
     authorize(user, "project:remove_member", project, dict(context, target_user_id=uid))
-    service.remove_member(db, project, service.find_membership(db, project, uid))
+    service.remove_member(db, project, service.find_membership(db, project, uid), user)

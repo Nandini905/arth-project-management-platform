@@ -23,7 +23,7 @@ def test_browser_workflow(client):
             if url.path.startswith("/api/"):
                 response = client.request(request.method, url.path + ("?" + url.query if url.query else ""),
                     headers={key: value for key, value in request.headers.items() if key in {"authorization", "content-type"}},
-                    content=request.post_data)
+                    content=request.post_data_buffer)
                 route.fulfill(status=response.status_code, body=response.content, content_type="application/json")
                 return
             path = DIST / url.path.lstrip("/")
@@ -51,11 +51,20 @@ def test_browser_workflow(client):
         page.locator("select[name=assignee_id]").select_option(label="Avery Morgan")
         page.get_by_label("Due date").fill("2027-03-15")
         page.get_by_role("button", name="Create task").click()
+        page.get_by_role("button", name="Board").click()
+        card = page.locator(".kanban-card").filter(has_text="Review homepage")
+        expect(card).to_be_visible()
+        card.drag_to(page.locator(".kanban-column").filter(has_text="In Progress").first)
+        expect(page.locator(".kanban-column").filter(has_text="In Progress").filter(has_text="Review homepage")).to_be_visible()
         page.get_by_role("link", name="Review homepage").click()
         expect(page.get_by_role("heading", name="Review homepage")).to_be_visible()
         page.get_by_label("Status", exact=True).select_option("Completed")
         page.get_by_role("button", name="Update status").click()
         expect(page.get_by_text("Status updated.")).to_be_visible()
+        page.locator('input[type=file]').set_input_files({"name": "notes.txt", "mimeType": "text/plain", "buffer": b"Test attachment"})
+        page.get_by_role("button", name="Upload file").click()
+        expect(page.get_by_text("notes.txt", exact=True)).to_be_visible()
+        expect(page.get_by_role("heading", name="Activity timeline")).to_be_visible()
         page.get_by_role("link", name="Overview").click()
         expect(page.locator(".metric").filter(has_text="Completed").locator(".metric-value")).to_have_text("1")
         screenshot_dir = os.getenv("BROWSER_SCREENSHOTS")

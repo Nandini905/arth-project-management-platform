@@ -15,5 +15,5 @@ def owner(user, project, context):
     return project.owner_id == user.id
 
 
-def remove_member(user, project, context):
-    return owner(user, project, context) and context["target_user_id"] != project.owner_id
+def target_not_owner(user, project, context):
+    return context.get("target_user_id") != project.owner_id and "target_user_id" in context

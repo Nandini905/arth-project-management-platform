@@ -26,6 +26,10 @@ class Login(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class Refresh(BaseModel):
+    refresh_token: str = Field(min_length=32, max_length=256)
+
+
 class UserView(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int

@@ -6,13 +6,17 @@ def view(user, task, context):
     return member(user, task.project, context)
 
 
-def update(user, task, context):
-    return view(user, task, context) and user.id in (task.created_by, task.assignee_id)
+def creator(user, task, context):
+    return user.id == task.created_by
 
 
-def delete(user, task, context):
-    return view(user, task, context) and task.project.owner_id == user.id and task.status == Status.TODO
+def assignee(user, task, context):
+    return user.id == task.assignee_id
 
 
-def complete(user, task, context):
-    return bool(task.assignee_id and task.title.strip() and task.description.strip() and task.due_date)
+def owner(user, task, context):
+    return task.project.owner_id == user.id
+
+
+def todo(user, task, context):
+    return task.status == Status.TODO

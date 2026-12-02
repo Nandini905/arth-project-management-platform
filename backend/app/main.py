@@ -8,7 +8,7 @@ from app.core.logging import configure_logging
 from app.core.responses import success
 from app.database.connection import get_db
 
-from app.routers import auth, dashboard, members, projects, tasks
+from app.routers import activity, attachments, auth, dashboard, live, members, projects, tasks
 
 app = FastAPI(title="ARTH Project Management Platform")
 settings = get_settings()
@@ -22,6 +22,10 @@ app.include_router(projects.router)
 app.include_router(members.router)
 app.include_router(tasks.router)
 app.include_router(dashboard.router)
+app.include_router(activity.router)
+app.include_router(activity.audit_router)
+app.include_router(attachments.router)
+app.include_router(live.router)
 
 
 @app.get("/api/health", tags=["Health"])

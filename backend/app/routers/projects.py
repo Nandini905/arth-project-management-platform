@@ -41,11 +41,11 @@ def detail(pid: int, db=Depends(get_db), user=Depends(get_current_user)):
 def update(pid: int, data: ProjectInput, db=Depends(get_db), user=Depends(get_current_user)):
     project = service.find_project(db, pid, lock=True)
     authorize(user, "project:update", project, policy_context(db, user))
-    return success(ProjectView.model_validate(service.update_project(db, project, data)), "Project updated.")
+    return success(ProjectView.model_validate(service.update_project(db, project, data, user)), "Project updated.")
 
 
 @router.delete("/{pid}", status_code=204)
 def delete(pid: int, db=Depends(get_db), user=Depends(get_current_user)):
     project = service.find_project(db, pid, lock=True)
     authorize(user, "project:delete", project, policy_context(db, user))
-    service.delete_project(db, project)
+    service.delete_project(db, project, user)

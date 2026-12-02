@@ -24,6 +24,7 @@ def register_handlers(app):
 
     @app.exception_handler(AuthorizationError)
     async def authorization_error(request, exc):
+        logger.warning("Authorization denied on %s", request.url.path)
         return failure(403, str(exc))
 
     @app.exception_handler(RequestValidationError)
