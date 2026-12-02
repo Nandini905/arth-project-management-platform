@@ -1,0 +1,65 @@
+services:
+  secrets-init:
+    image: alpine:3.22
+    restart: "no"
+    volumes:
+      - workspace_secrets:/secrets
+    command:
+      - sh
+      - -ec
+      - |
+        umask 077
+        for name in db-password jwt-key; do
+          if [ ! -s "/secrets/$$name" ]; then
+            od -An -N48 -tx1 /dev/urandom | tr -d ' \n' > "/secrets/$$name"
+          fi
+          chmod 0444 "/secrets/$$name"
+        done
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: arth
+      POSTGRES_DB: arth
+      POSTGRES_PASSWORD_FILE: /run/workspace-secrets/db-password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - workspace_secrets:/run/workspace-secrets:ro
+    depends_on:
+      secrets-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arth -d arth"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-}
+      SECRET_KEY: ${SECRET_KEY:-}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+      CORS_ALLOWED_ORIGINS: '${CORS_ALLOWED_ORIGINS:-[]}'
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - workspace_secrets:/run/workspace-secrets:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE: ${VITE_API_BASE:-/api}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+volumes:
+  postgres_data:
+  workspace_secrets:
