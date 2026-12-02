@@ -8,6 +8,7 @@ POLICIES = {
     "project:update": (project.owner, "Only the project owner can update it."),
     "project:delete": (project.owner, "Only the project owner can delete it."),
     "project:manage_members": (project.owner, "Only the project owner can manage members."),
+    "project:remove_member": (project.remove_member, "The owner must remain a project member."),
     "task:create": (project.member, "Project membership is required to create tasks."),
     "task:view": (task.view, "Project membership is required."),
     "task:update": (task.update, "Only the task creator or assignee can edit it."),

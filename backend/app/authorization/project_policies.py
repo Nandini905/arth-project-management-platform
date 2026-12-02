@@ -13,3 +13,7 @@ def member(user, project, context):
 
 def owner(user, project, context):
     return project.owner_id == user.id
+
+
+def remove_member(user, project, context):
+    return owner(user, project, context) and context["target_user_id"] != project.owner_id
