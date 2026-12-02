@@ -2,7 +2,13 @@ import { useEffect, useState } from 'react';
 import { api } from '../services/api';
 
 export function useRequest(path, revision = 0) {
-  const key = path + ':' + revision;
+  const [liveRevision, setLiveRevision] = useState(0);
+  useEffect(() => {
+    const update = () => setLiveRevision(v => v + 1);
+    window.addEventListener('workspace-updated', update);
+    return () => window.removeEventListener('workspace-updated', update);
+  }, []);
+  const key = path + ':' + revision + ':' + liveRevision;
   const [state, setState] = useState({});
   useEffect(() => {
     const controller = new AbortController();

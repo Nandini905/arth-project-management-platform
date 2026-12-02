@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api } from '../services/api';
+import { api, saveSession, clearSession } from '../services/api';
 
 const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
@@ -14,13 +14,13 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('session-expired', expired);
   }, []);
   async function login(credentials) {
-    const { user, access_token } = await api.post('/auth/login', credentials);
-    sessionStorage.setItem('orbit_token', access_token);
-    setUser(user);
+    const data = await api.post('/auth/login', credentials);
+    saveSession(data);
+    setUser(data.user);
   }
   async function logout() {
     try { await api.post('/auth/logout'); }
-    finally { sessionStorage.removeItem('orbit_token'); setUser(null); }
+    finally { clearSession(); setUser(null); }
   }
   return <AuthContext.Provider value={{ user, loading, login, logout }}>{children}</AuthContext.Provider>;
 }
