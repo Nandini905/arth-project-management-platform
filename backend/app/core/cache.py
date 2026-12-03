@@ -13,7 +13,13 @@ logger = logging.getLogger("app.cache")
 @lru_cache
 def redis_client():
     url = get_settings().redis_url
-    return redis.Redis.from_url(url, decode_responses=True, socket_timeout=1, socket_connect_timeout=1) if url else None
+    if not url:
+        return None
+    try:
+        return redis.Redis.from_url(url, decode_responses=True, socket_timeout=1, socket_connect_timeout=1)
+    except (redis.RedisError, ValueError):
+        logger.warning("Cache configuration unavailable; using the database")
+        return None
 
 
 def read(key):
@@ -32,5 +38,5 @@ def write(key, data):
     if client:
         try:
             client.setex(key, 30, json.dumps(jsonable_encoder(data)))
-        except redis.RedisError:
+        except (redis.RedisError, ValueError):
             logger.warning("Cache write unavailable")
