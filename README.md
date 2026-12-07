@@ -207,3 +207,9 @@ GitHub Actions installs dependencies, executes Pytest, builds the frontend and a
 Automated linting runs Ruff (`pip install ruff==0.14.7`, then `ruff check app alembic` from backend) and ESLint (`npm ci && npm run lint` from frontend). The CI persistence test creates disposable records, restarts only its test database and backend containers, then verifies session, project, task, attachment and audit history persistence.
 
 See [Review Prep](docs/review-prep.md) for the five principal engineering decisions.
+
+## Verified technical evidence
+
+[![Verify project](https://github.com/Nandini905/arth-project-management-platform/actions/workflows/437304837/badge.svg)](https://github.com/Nandini905/arth-project-management-platform/actions/runs/47104355427)
+
+December 3, 2026 CI: 17 backend tests passed in 3.67 s (one warning); Ruff and ESLint passed; Vite build 1.79 s, 1,697 modules, JavaScript 249.37 kB (80.20 kB gzip). Docker Compose health, PostgreSQL/Nginx smoke, Redis cache key and database restart persistence checks passed. [CI logs](https://github.com/Nandini905/arth-project-management-platform/actions/runs/47104355427). Browser E2E, production SMTP and load testing were not verified in this run.
